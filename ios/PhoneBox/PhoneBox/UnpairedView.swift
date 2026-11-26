@@ -147,11 +147,10 @@ struct UnpairedView: View {
     }
 
     private var pasteSheet: some View {
-        NavigationStack {
+        NavigationView {
             Form {
                 Section("Pairing link") {
-                    TextField("phonebox://pair?v=1&…", text: $pastedLink, axis: .vertical)
-                        .lineLimit(3...6)
+                    TextField("phonebox://pair?v=1&…", text: $pastedLink)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .font(.system(.footnote, design: .monospaced))
@@ -175,7 +174,8 @@ struct UnpairedView: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .navigationViewStyle(.stack)
+        .halfSheet()
     }
 
     private func accept(_ value: String) {
