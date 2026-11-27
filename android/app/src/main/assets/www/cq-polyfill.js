@@ -14,17 +14,28 @@
   var INLINE = '.wc, .pgb-b';
   var ALL = SIZE + ', ' + INLINE;
 
-  var ro = new ResizeObserver(function (entries) {
-    for (var i = 0; i < entries.length; i++) {
-      var el = entries[i].target, r = entries[i].contentRect;
+  // Writing the variables inside the observer callback resizes nested containers in the same frame, which makes
+  // WebKit raise "ResizeObserver loop completed with undelivered notifications" (shown by the panel as an error).
+  // So sizes are collected here and written on the next animation frame, and only when they changed.
+  var pending = new Map(), scheduled = false;
+  function px(n) { return (Math.round(n * 100) / 100) + 'px'; }
+  function set(s, name, value) { if (s.getPropertyValue(name) !== value) s.setProperty(name, value); }
+  function flush() {
+    scheduled = false;
+    pending.forEach(function (r, el) {
       var w = r.width / 100, h = r.height / 100, s = el.style;
-      s.setProperty('--cqw', w + 'px');
+      set(s, '--cqw', px(w));
       if (el.matches(SIZE)) {
-        s.setProperty('--cqh', h + 'px');
-        s.setProperty('--cqmin', Math.min(w, h) + 'px');
-        s.setProperty('--cqmax', Math.max(w, h) + 'px');
+        set(s, '--cqh', px(h));
+        set(s, '--cqmin', px(Math.min(w, h)));
+        set(s, '--cqmax', px(Math.max(w, h)));
       }
-    }
+    });
+    pending.clear();
+  }
+  var ro = new ResizeObserver(function (entries) {
+    for (var i = 0; i < entries.length; i++) pending.set(entries[i].target, entries[i].contentRect);
+    if (!scheduled) { scheduled = true; requestAnimationFrame(flush); }
   });
   var seen = typeof WeakSet === 'function' ? new WeakSet() : null;
   function watch(el) {
